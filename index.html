@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Room Type Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- animated aurora background -->
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="grid"></span>
+  </div>
+
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <h1>Which room type is this listing?</h1>
+        <p>Enter the details of a New York listing and the model tells you whether it looks like an entire home, a private room or a shared room.</p>
+      </div>
+
+      <div class="api" id="apiBox">
+        <label for="apiUrl">API address</label>
+        <div class="api-row">
+          <span class="dot" id="apiDot" title="Connection status"></span>
+          <input id="apiUrl" type="text" value="http://127.0.0.1:8000" spellcheck="false" />
+        </div>
+        <small id="apiText">Checking connection…</small>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- FORM -->
+      <form id="form" class="panel form" novalidate>
+        <fieldset>
+          <legend><i class="ico c-cyan"></i>Where it is</legend>
+          <div class="row two">
+            <div class="field">
+              <label for="neighbourhood_group">Borough</label>
+              <select id="neighbourhood_group" name="neighbourhood_group" required>
+                <option value="Manhattan">Manhattan</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Queens">Queens</option>
+                <option value="Bronx">Bronx</option>
+                <option value="Staten Island">Staten Island</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="neighbourhood">Neighbourhood</label>
+              <input id="neighbourhood" name="neighbourhood" list="hoods" placeholder="e.g. Harlem" autocomplete="off" required />
+              <datalist id="hoods"></datalist>
+            </div>
+          </div>
+          <div class="row two">
+            <div class="field">
+              <label for="latitude">Latitude</label>
+              <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="40.7549" required />
+            </div>
+            <div class="field">
+              <label for="longitude">Longitude</label>
+              <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="-73.9840" required />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><i class="ico c-violet"></i>Price and stay</legend>
+          <div class="row two">
+            <div class="field">
+              <label for="price">Price per night ($)</label>
+              <input id="price" name="price" type="number" step="any" min="0.01" placeholder="150" required />
+            </div>
+            <div class="field">
+              <label for="minimum_nights">Minimum nights</label>
+              <input id="minimum_nights" name="minimum_nights" type="number" min="1" max="365" step="1" placeholder="3" required />
+            </div>
+          </div>
+          <div class="field">
+            <div class="slider-head">
+              <label for="availability_365">Days available this year</label>
+              <output id="availOut" for="availability_365">180</output>
+            </div>
+            <input id="availability_365" name="availability_365" type="range" min="0" max="365" step="1" value="180" />
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><i class="ico c-coral"></i>Reviews and host</legend>
+          <div class="row three">
+            <div class="field">
+              <label for="number_of_reviews">Total reviews</label>
+              <input id="number_of_reviews" name="number_of_reviews" type="number" min="0" step="1" placeholder="24" required />
+            </div>
+            <div class="field">
+              <label for="reviews_per_month">Reviews per month</label>
+              <input id="reviews_per_month" name="reviews_per_month" type="number" min="0" step="any" placeholder="1.2" required />
+            </div>
+            <div class="field">
+              <label for="calculated_host_listings_count">Host's listings</label>
+              <input id="calculated_host_listings_count" name="calculated_host_listings_count" type="number" min="0" step="1" placeholder="2" required />
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="submitBtn">
+            <span class="btn-label">Predict room type</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="btn ghost" id="sampleBtn">Fill a sample</button>
+          <button type="button" class="btn ghost" id="resetBtn">Clear</button>
+        </div>
+      </form>
+
+      <!-- RESULT -->
+      <aside class="panel result" id="result" aria-live="polite">
+        <div class="empty" id="empty">
+          <div class="orb" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h2>Your prediction appears here</h2>
+          <p>Fill in the listing and choose <b>Predict room type</b>, or try a sample to see how it works.</p>
+        </div>
+
+        <div class="error" id="error" hidden>
+          <h2>That didn't work</h2>
+          <p id="errorMsg"></p>
+          <ul id="errorList"></ul>
+        </div>
+
+        <div class="outcome" id="outcome" hidden>
+          <p class="kicker">The model thinks this is</p>
+          <h2 class="verdict" id="verdict">—</h2>
+
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-a)" />
+                  <stop offset="100%" stop-color="var(--accent-b)" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="60" cy="60" r="52" />
+              <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="ring-text">
+              <strong id="confidence">0</strong><span>%</span>
+              <small>confident</small>
+            </div>
+          </div>
+
+          <div class="bars" id="bars"></div>
+          <p class="note" id="note"></p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
