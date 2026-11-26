@@ -19,7 +19,16 @@ COLUMNS = ['latitude', 'longitude',
        'reviews_per_month', 'calculated_host_listings_count',
        'availability_365','neighbourhood_group', 'neighbourhood']
 
-model = joblib.load("Model_Pipeline.pkl")
+from huggingface_hub import hf_hub_download
+import joblib
+
+model_path = hf_hub_download(
+    repo_id="https://huggingface.co/Sejal2610/nyc-airbnb-prediction",
+    filename="Model_Pipeline.pkl"
+)
+
+model = joblib.load(model_path)
+
 # Pydantic Model = the input validatio n
 class Features(BaseModel):
     latitude: float = Field(...,ge=-90,le=90, description="Latitude coordinate")
